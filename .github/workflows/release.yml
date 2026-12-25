@@ -58,6 +58,7 @@ jobs:
       # development; Node 22 ships npm 10, which runs them all.
       - run: npm install -g npm@12
       - run: npm ci
+      - run: xvfb-run -a npm test
       # The release (draft or published) for this tag must already exist: its body is the
       # changelog entry for this version. Never generate notes; fail before anything is published.
       - name: Read release notes from existing GitHub release

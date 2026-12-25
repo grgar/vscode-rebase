@@ -5,9 +5,19 @@ updates:
     schedule:
       interval: weekly
     groups:
-      # One PR for routine bumps; majors still get their own.
+      # One PR for routine bumps; other major versions still get their own.
       npm-minor-patch:
         update-types: [minor, patch]
+      # These move together (eslint majors need a matching typescript-eslint).
+      lint-toolchain:
+        patterns: ["eslint", "typescript", "typescript-eslint", "@typescript-eslint/*"]
+        update-types: [major]
+    ignore:
+      # Tracks the Node.js that VS Code's extension host runs, not the CI Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Matches engines.vscode, so newer APIs than the oldest supported VS Code do not type-check.
+      - dependency-name: "@types/vscode"
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -34,6 +34,17 @@
     "theme": "light",
     "color": "#f6f8fa"
   },
+  "activationEvents": [
+    "onLanguage:git-rebase"
+  ],
+  "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Git is not run until the workspace is trusted, so commit details and reference checks are unavailable."
+    },
+    "virtualWorkspaces": false
+  },
   "contributes": {
     "keybindings": [
       {
@@ -188,7 +199,23 @@
       }
     ]
   },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
   "devDependencies": {
-    "@vscode/vsce": "^4.1.0"
+    "@types/mocha": "^10.0.6",
+    "@types/node": "18.x",
+    "@types/vscode": "~1.74.0",
+    "@vscode/test-cli": "^0.0.6",
+    "@vscode/test-electron": "^2.3.9",
+    "@vscode/vsce": "^4.1.0",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.2",
+    "typescript-eslint": "^8.74.0"
   }
 }
