@@ -187,7 +187,22 @@
           ]
         }
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "rebase.autosquash",
+        "title": "Autosquash Fixup Commits",
+        "category": "Rebase"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "rebase.autosquash",
+          "when": "editorLangId == git-rebase"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
