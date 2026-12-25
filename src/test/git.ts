@@ -11,6 +11,8 @@ const env = {
 };
 
 export class Repository {
+	private todos = 0;
+
 	private constructor(readonly root: string) { }
 
 	static async create(subjects: string[]): Promise<Repository> {
@@ -51,7 +53,8 @@ export class Repository {
 
 	/** Writes the files git leaves beside the todo list while it is being edited. */
 	async writeTodo(todo: string[], files: { [name: string]: string[] } = {}): Promise<string> {
-		const directory = path.join(this.root, ".git", "rebase-merge");
+		// A new directory each time, so VS Code never hands back an earlier test's document.
+		const directory = path.join(this.root, ".git", `rebase-merge-${this.todos++}`);
 		await fs.mkdir(directory, { recursive: true });
 		for (const [name, lines] of Object.entries({ "git-rebase-todo": todo, ...files })) {
 			await fs.writeFile(path.join(directory, name), lines.join("\n") + "\n");

@@ -17,6 +17,10 @@ export const commands = [
 
 export type CommandName = typeof commands[number]["name"];
 
+export function commandNamed(word: string) {
+	return commands.find(command => command.name === word || command.short === word);
+}
+
 export interface Token {
 	text: string;
 	start: number;
@@ -97,7 +101,7 @@ function parseLine(text: string, index: number, commentPrefix: string): TodoLine
 		return line;
 	}
 	line.word = word;
-	const command = commands.find(c => c.name === word.text || c.short === word.text);
+	const command = commandNamed(word.text);
 	if (!command) {
 		line.kind = "unknown";
 		line.problems.push({ code: "unknown-command", message: `Unknown command '${word.text}'`, start: word.start, end: word.end });
