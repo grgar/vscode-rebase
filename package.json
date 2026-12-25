@@ -60,134 +60,113 @@
     "keybindings": [
       {
         "key": "p",
-        "command": "runCommands",
-        "when": "editorTextFocus && (vim.mode =~ /Normal|VisualLine/ || !vim.active) && editorLangId == 'git-rebase'",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && vim.active && vim.mode =~ /Normal|VisualLine/",
         "args": {
-          "commands": [
-            "editor.action.insertCursorAtEndOfEachLineSelected",
-            {
-              "command": "cursorMove",
-              "args": {
-                "to": "wrappedLineStart"
-              }
-            },
-            "deleteWordRight",
-            {
-              "command": "editor.action.insertSnippet",
-              "args": {
-                "snippet": "pick"
-              }
-            }
-          ]
+          "command": "pick"
+        }
+      },
+      {
+        "key": "p",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && !vim.active && rebase.onCommit",
+        "args": {
+          "command": "pick",
+          "key": "p"
         }
       },
       {
         "key": "r",
-        "command": "runCommands",
-        "when": "editorTextFocus && (vim.mode =~ /Normal|VisualLine/ || !vim.active) && editorLangId == 'git-rebase'",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && vim.active && vim.mode =~ /Normal|VisualLine/",
         "args": {
-          "commands": [
-            "editor.action.insertCursorAtEndOfEachLineSelected",
-            {
-              "command": "cursorMove",
-              "args": {
-                "to": "wrappedLineStart"
-              }
-            },
-            "deleteWordRight",
-            {
-              "command": "editor.action.insertSnippet",
-              "args": {
-                "snippet": "reword"
-              }
-            }
-          ]
+          "command": "reword"
+        }
+      },
+      {
+        "key": "r",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && !vim.active && rebase.onCommit",
+        "args": {
+          "command": "reword",
+          "key": "r"
         }
       },
       {
         "key": "e",
-        "command": "runCommands",
-        "when": "editorTextFocus && (vim.mode =~ /Normal|VisualLine/ || !vim.active) && editorLangId == 'git-rebase'",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && vim.active && vim.mode =~ /Normal|VisualLine/",
         "args": {
-          "commands": [
-            "editor.action.insertCursorAtEndOfEachLineSelected",
-            {
-              "command": "cursorMove",
-              "args": {
-                "to": "wrappedLineStart"
-              }
-            },
-            "deleteWordRight",
-            {
-              "command": "editor.action.insertSnippet",
-              "args": {
-                "snippet": "edit"
-              }
-            }
-          ]
+          "command": "edit"
+        }
+      },
+      {
+        "key": "e",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && !vim.active && rebase.onCommit",
+        "args": {
+          "command": "edit",
+          "key": "e"
         }
       },
       {
         "key": "s",
-        "command": "runCommands",
-        "when": "editorTextFocus && (vim.mode =~ /Normal|VisualLine/ || !vim.active) && editorLangId == 'git-rebase'",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && vim.active && vim.mode =~ /Normal|VisualLine/",
         "args": {
-          "commands": [
-            "editor.action.insertCursorAtEndOfEachLineSelected",
-            {
-              "command": "cursorMove",
-              "args": {
-                "to": "wrappedLineStart"
-              }
-            },
-            "deleteWordRight",
-            {
-              "command": "editor.action.insertSnippet",
-              "args": {
-                "snippet": "squash"
-              }
-            }
-          ]
+          "command": "squash"
+        }
+      },
+      {
+        "key": "s",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && !vim.active && rebase.onCommit",
+        "args": {
+          "command": "squash",
+          "key": "s"
         }
       },
       {
         "key": "f",
-        "command": "runCommands",
-        "when": "editorTextFocus && (vim.mode =~ /Normal|VisualLine/ || !vim.active) && editorLangId == 'git-rebase'",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && vim.active && vim.mode =~ /Normal|VisualLine/",
         "args": {
-          "commands": [
-            "editor.action.insertCursorAtEndOfEachLineSelected",
-            {
-              "command": "cursorMove",
-              "args": {
-                "to": "wrappedLineStart"
-              }
-            },
-            "deleteWordRight",
-            {
-              "command": "editor.action.insertSnippet",
-              "args": {
-                "snippet": "fixup"
-              }
-            }
-          ]
+          "command": "fixup"
+        }
+      },
+      {
+        "key": "f",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && !vim.active && rebase.onCommit",
+        "args": {
+          "command": "fixup",
+          "key": "f"
         }
       },
       {
         "key": "b",
-        "command": "runCommands",
-        "when": "editorTextFocus && (vim.mode =~ /Normal|VisualLine/ || !vim.active) && editorLangId == 'git-rebase'",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && vim.active && vim.mode =~ /Normal|VisualLine/",
         "args": {
-          "commands": [
-            "editor.action.insertCursorAtEndOfEachLineSelected",
-            "editor.action.insertLineAfter",
-            {
-              "command": "editor.action.insertSnippet",
-              "args": {
-                "snippet": "break"
-              }
-            }
-          ]
+          "command": "break"
+        }
+      },
+      {
+        "key": "b",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && !vim.active && rebase.onCompleteLine",
+        "args": {
+          "command": "break",
+          "key": "b"
+        }
+      },
+      {
+        "key": "d",
+        "command": "rebase.shortcut",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == 'git-rebase' && !vim.active && rebase.onCommit",
+        "args": {
+          "command": "drop",
+          "key": "d"
         }
       },
       {
