@@ -6,7 +6,7 @@
     "type": "git",
     "url": "https://github.com/grgar/vscode-rebase"
   },
-  "description": "Shortcuts for Git rebase editor",
+  "description": "Completion, checking and shortcuts for the Git rebase editor",
   "icon": "images/icon.png",
   "version": "0.0.0",
   "license": "MIT",
@@ -14,6 +14,8 @@
     "vscode": "^1.74.0"
   },
   "categories": [
+    "Programming Languages",
+    "Linters",
     "Keymaps"
   ],
   "author": {
