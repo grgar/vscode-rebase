@@ -31,4 +31,15 @@ suite("Extension", () => {
 	test("completes nothing in comments", async () => {
 		assert.deepStrictEqual(await complete(await open("# "), 0, 2), []);
 	});
+
+	test("finds and renames labels", async () => {
+		const document = await open("label topic\nreset topic\nmerge topic\nreset main");
+		const at = new vscode.Position(2, 8);
+		const [definition] = await vscode.commands.executeCommand<vscode.Location[]>("vscode.executeDefinitionProvider", document.uri, at);
+		assert.strictEqual(definition.range.start.line, 0);
+
+		const edit = await vscode.commands.executeCommand<vscode.WorkspaceEdit>("vscode.executeDocumentRenameProvider", document.uri, at, "feature");
+		await vscode.workspace.applyEdit(edit);
+		assert.strictEqual(document.getText(), "label feature\nreset feature\nmerge feature\nreset main");
+	});
 });
