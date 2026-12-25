@@ -143,6 +143,21 @@ suite("Todo list in a repository", () => {
 		await vscode.commands.executeCommand("workbench.action.files.revert");
 	});
 
+	test("warns about a line likely to conflict", async () => {
+		const conflicting = await Repository.create(["base"]);
+		const commit = async (content: string) => {
+			await fs.writeFile(path.join(conflicting.root, "file"), content);
+			conflicting.git("add", "-A");
+			conflicting.git("commit", "-q", "-m", content.trim());
+			return conflicting.git("rev-parse", "--short", "HEAD");
+		};
+		const onto = conflicting.git("rev-parse", "HEAD");
+		const first = await commit("one\n");
+		const second = await commit("two\n");
+		const document = await openTodo(conflicting, [`pick ${second}`, `pick ${first}`], { onto: [onto] });
+		assert.deepStrictEqual(summary(await diagnostics(document, found => found.length > 0)), [[0, "conflict"]]);
+	});
+
 	test("follows rebase.missingCommitsCheck", async () => {
 		repository.git("config", "rebase.missingCommitsCheck", "error");
 		try {

@@ -7,7 +7,7 @@ export interface Commit {
 	subject: string;
 }
 
-export type Resolution = { oid: string; parents: number } | "missing" | "ambiguous";
+export type Resolution = { oid: string; parents: string[] } | "missing" | "ambiguous";
 
 export interface CommitDetails {
 	oid: string;
@@ -24,11 +24,12 @@ export class Git {
 	/** `git show` options that stop repository config from running other programs. */
 	private static readonly safe = ["--no-ext-diff", "--no-textconv", "--no-show-signature", "--no-color"];
 
-	run(args: string[], input?: string): Promise<string> {
+	run(args: string[], input?: string, env?: NodeJS.ProcessEnv): Promise<string> {
 		return new Promise((resolve, reject) => {
 			const child = cp.execFile(this.executable, ["-c", "core.quotePath=false", ...args],
-				{ cwd: this.directory, maxBuffer: 16 * 1024 * 1024, windowsHide: true },
-				(error, stdout) => error ? reject(error) : resolve(stdout));
+				{ cwd: this.directory, maxBuffer: 16 * 1024 * 1024, windowsHide: true, env: env && { ...process.env, ...env } },
+				// The output of a command that exits non-zero can still matter.
+				(error, stdout) => error ? reject(Object.assign(error, { stdout })) : resolve(stdout));
 			if (input !== undefined) {
 				// Git may exit before reading everything; the exit status reports that.
 				child.stdin!.on("error", () => { });
@@ -59,7 +60,7 @@ export class Git {
 			for (const line of parents.split("\n").filter(line => line)) {
 				const [oid, ...rest] = line.trim().split(" ");
 				for (const revision of found.get(oid) ?? []) {
-					resolved.set(revision, { oid, parents: rest.length });
+					resolved.set(revision, { oid, parents: rest });
 				}
 			}
 		}

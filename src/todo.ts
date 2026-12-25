@@ -11,6 +11,8 @@ export interface Todo {
 	done: TodoLine[];
 	/** The list as git wrote it, before this edit. */
 	backup?: TodoLine[];
+	/** The commit the first line of the list is applied to. */
+	base?: string;
 	git?: Git;
 }
 
@@ -58,6 +60,8 @@ export async function readTodo(document: vscode.TextDocument): Promise<Todo> {
 	};
 	todo.done = await read("done") ?? [];
 	todo.backup = await read("git-rebase-todo.backup");
+	// Once git has started on the list, the rest applies to what it has built so far.
+	todo.base = todo.done.length ? "HEAD" : await fs.readFile(path.join(directory, "onto"), "utf8").then(onto => onto.trim(), () => undefined);
 	todo.git = gitFor(directory);
 	return todo;
 }

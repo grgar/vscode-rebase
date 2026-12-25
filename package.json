@@ -202,6 +202,17 @@
           "when": "editorLangId == git-rebase"
         }
       ]
+    },
+    "configuration": {
+      "title": "Git Rebase",
+      "properties": {
+        "rebase.conflictWarnings": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Warn about the first line of the todo list likely to stop with a conflict. Needs git 2.40."
+        }
+      }
     }
   },
   "scripts": {

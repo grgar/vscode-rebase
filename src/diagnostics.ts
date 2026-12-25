@@ -1,12 +1,12 @@
 import * as path from "path";
 import * as vscode from "vscode";
 import { check, Diagnosis, Facts, revisions } from "./check";
-import { readTodo } from "./todo";
+import { Simulation } from "./conflicts";
+import { readTodo, Todo } from "./todo";
 
 const source = "rebase";
 
-async function diagnose(document: vscode.TextDocument): Promise<Diagnosis[]> {
-	const todo = await readTodo(document);
+async function diagnose(todo: Todo): Promise<Diagnosis[]> {
 	const facts: Facts = { ...todo };
 	if (todo.git) {
 		try {
@@ -27,6 +27,7 @@ export function registerDiagnostics(selector: vscode.DocumentSelector): vscode.D
 	const collection = vscode.languages.createDiagnosticCollection(source);
 	const diagnoses = new Map<string, Diagnosis[]>();
 	const timers = new Map<string, NodeJS.Timeout>();
+	const simulations = new Map<string, Simulation>();
 
 	// `done` uses the same language but records history, so there is nothing to check.
 	const checked = (document: vscode.TextDocument) =>
@@ -38,6 +39,8 @@ export function registerDiagnostics(selector: vscode.DocumentSelector): vscode.D
 		timers.delete(id);
 		diagnoses.delete(id);
 		collection.delete(document.uri);
+		simulations.get(id)?.dispose();
+		simulations.delete(id);
 	};
 
 	const update = (document: vscode.TextDocument, delay = 0) => {
@@ -48,22 +51,54 @@ export function registerDiagnostics(selector: vscode.DocumentSelector): vscode.D
 		clearTimeout(timers.get(id));
 		timers.set(id, setTimeout(async () => {
 			const version = document.version;
-			const found = await diagnose(document);
 			// A later edit, or closing the document, supersedes this result.
-			if (document.version !== version || document.isClosed) {
+			const stale = () => document.version !== version || document.isClosed;
+			const todo = await readTodo(document);
+			const found = await diagnose(todo);
+			if (stale()) {
 				return;
 			}
-			diagnoses.set(id, found);
-			collection.set(document.uri, found.map(diagnosis => {
-				const diagnostic = new vscode.Diagnostic(
-					new vscode.Range(diagnosis.line, diagnosis.start, diagnosis.line, diagnosis.end),
-					diagnosis.message,
-					diagnosis.severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning);
-				diagnostic.source = source;
-				diagnostic.code = diagnosis.code;
-				return diagnostic;
-			}));
+			publish(document, found);
+
+			// Simulating takes longer, so everything else is shown first. It needs a list without errors.
+			const enabled = vscode.workspace.getConfiguration("rebase", document.uri).get("conflictWarnings", true);
+			if (!enabled || !todo.git || !todo.base || found.some(diagnosis => diagnosis.severity === "error")) {
+				return;
+			}
+			const simulation = simulations.get(id) ?? new Simulation(todo.git);
+			simulations.set(id, simulation);
+			try {
+				const conflict = await simulation.firstConflict(todo.lines, todo.base);
+				if (conflict && !stale()) {
+					const at = conflict.line.commit ?? conflict.line.word!;
+					publish(document, [...found, {
+						code: "conflict",
+						severity: "warning",
+						message: `Likely to conflict in ${conflict.files.join(", ")}. Later lines aren't checked.`,
+						line: conflict.line.index,
+						start: at.start,
+						end: at.end,
+						fixes: [],
+					}]);
+				}
+			} catch (error) {
+				// Git older than 2.40 can't simulate merges.
+				console.warn("rebase: could not check for conflicts", error);
+			}
 		}, delay));
+	};
+
+	const publish = (document: vscode.TextDocument, found: Diagnosis[]) => {
+		diagnoses.set(document.uri.toString(), found);
+		collection.set(document.uri, found.map(diagnosis => {
+			const diagnostic = new vscode.Diagnostic(
+				new vscode.Range(diagnosis.line, diagnosis.start, diagnosis.line, diagnosis.end),
+				diagnosis.message,
+				diagnosis.severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning);
+			diagnostic.source = source;
+			diagnostic.code = diagnosis.code;
+			return diagnostic;
+		}));
 	};
 
 	vscode.workspace.textDocuments.forEach(document => update(document));
@@ -74,7 +109,17 @@ export function registerDiagnostics(selector: vscode.DocumentSelector): vscode.D
 		vscode.workspace.onDidChangeTextDocument(event => update(event.document, 200)),
 		vscode.workspace.onDidCloseTextDocument(clear),
 		vscode.workspace.onDidGrantWorkspaceTrust(() => vscode.workspace.textDocuments.forEach(document => update(document))),
-		{ dispose: () => timers.forEach(clearTimeout) },
+		vscode.workspace.onDidChangeConfiguration(event => {
+			if (event.affectsConfiguration("rebase")) {
+				vscode.workspace.textDocuments.forEach(document => update(document));
+			}
+		}),
+		{
+			dispose: () => {
+				timers.forEach(clearTimeout);
+				simulations.forEach(simulation => simulation.dispose());
+			},
+		},
 		vscode.languages.registerCodeActionsProvider(selector, {
 			provideCodeActions(document, _range, context) {
 				const found = diagnoses.get(document.uri.toString()) ?? [];

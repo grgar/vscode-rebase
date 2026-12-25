@@ -93,7 +93,7 @@ export function check(facts: Facts): Diagnosis[] {
 				report(line, "missing-object", `No commit '${line.commit.text}' in this repository`, line.commit);
 			} else if (resolution === "ambiguous") {
 				report(line, "ambiguous", `'${line.commit.text}' could be more than one commit; type more of the hash`, line.commit);
-			} else if (resolution && resolution.parents > 1 && ["pick", "reword", "edit", "squash", "fixup"].includes(command)) {
+			} else if (resolution && resolution.parents.length > 1 && ["pick", "reword", "edit", "squash", "fixup"].includes(command)) {
 				report(line, "merge-commit", `'${command}' can't take a merge commit; use 'merge -C' to replay it`, line.commit);
 			}
 			if (command !== "merge" && commitCommands.has(command)) {
