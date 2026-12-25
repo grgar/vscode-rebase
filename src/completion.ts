@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
-import { commandNamed, commands, commitCommands, TodoLine } from "./parser";
-import { readTodo, sameHash, Todo } from "./todo";
+import { commandNamed, commands, commitCommands, sameHash, TodoLine } from "./parser";
+import { readTodo, Todo } from "./todo";
 
 export const completionProvider: vscode.CompletionItemProvider = {
 	async provideCompletionItems(document, position) {

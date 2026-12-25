@@ -75,6 +75,11 @@ export function parse(lines: readonly string[], commentPrefix = detectCommentPre
 	return lines.map((text, index) => parseLine(text, index, commentPrefix));
 }
 
+/** Whether two ways of writing a commit hash can mean the same commit. */
+export function sameHash(a: string, b: string): boolean {
+	return a.startsWith(b) || b.startsWith(a);
+}
+
 /** The rules of `git check-ref-format`, for a name containing at least one slash. */
 export function isValidRef(name: string): boolean {
 	return !/[\x00-\x20\x7f~^:?*[\\]|\.\.|@\{|\/\/|^\/|\/$|\.$/.test(name)

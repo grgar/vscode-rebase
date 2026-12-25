@@ -61,8 +61,3 @@ export async function readTodo(document: vscode.TextDocument): Promise<Todo> {
 	todo.git = gitFor(directory);
 	return todo;
 }
-
-/** Whether two ways of writing a commit hash can mean the same commit. */
-export function sameHash(a: string, b: string): boolean {
-	return a.startsWith(b) || b.startsWith(a);
-}

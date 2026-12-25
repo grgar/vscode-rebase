@@ -72,4 +72,85 @@ suite("Todo list in a repository", () => {
 		const diff = await vscode.workspace.openTextDocument(definition.targetUri);
 		assert.match(diff.getText(), /^\+two$/m);
 	});
+
+	/** Waits for diagnostics that satisfy the test, since they are computed after a delay. */
+	async function diagnostics(document: vscode.TextDocument, done: (found: vscode.Diagnostic[]) => boolean) {
+		for (let attempt = 0; ; attempt++) {
+			const found = vscode.languages.getDiagnostics(document.uri);
+			if (done(found) || attempt === 100) {
+				return found;
+			}
+			await new Promise(resolve => setTimeout(resolve, 50));
+		}
+	}
+	const summary = (found: vscode.Diagnostic[]) => found.map(d => [d.range.start.line, d.code]).sort();
+
+	test("finds nothing wrong in a list git wrote", async () => {
+		const todo = await repository.todo("--rebase-merges", "--update-refs", "--root");
+		const document = await openTodo(repository, todo, { "git-rebase-todo.backup": todo });
+		await new Promise(resolve => setTimeout(resolve, 500));
+		assert.deepStrictEqual(summary(vscode.languages.getDiagnostics(document.uri)), []);
+	});
+
+	test("checks references", async () => {
+		const document = await openTodo(repository, [
+			`fixup ${one}`,
+			"pick 0000000",
+			`pick ${two}`,
+			`pick ${two}`,
+			"reset later",
+			"reset nowhere",
+			"label later",
+			"reset main",
+			"pik abc",
+		]);
+		assert.deepStrictEqual(summary(await diagnostics(document, found => found.length >= 6)), [
+			[0, "no-previous-commit"],
+			[1, "missing-object"],
+			[3, "duplicate"],
+			[4, "label-order"],
+			[5, "unknown-label"],
+			[8, "unknown-command"],
+		]);
+	});
+
+	test("rejects picking a merge commit", async () => {
+		const merges = await Repository.create(["base"]);
+		merges.git("switch", "-qc", "side");
+		await merges.commit("side");
+		merges.git("switch", "-q", "main");
+		merges.git("merge", "-q", "--no-ff", "side", "-m", "Merge side");
+		const document = await openTodo(merges, [`pick ${merges.git("rev-parse", "--short", "HEAD")}`]);
+		assert.deepStrictEqual(summary(await diagnostics(document, found => found.length > 0)), [[0, "merge-commit"]]);
+	});
+
+	test("accepts fixup first once earlier commands have run", async () => {
+		const document = await openTodo(repository, [`fixup ${two}`, "pick 0000000"], { done: [`pick ${one}`] });
+		assert.deepStrictEqual(summary(await diagnostics(document, found => found.length > 0)), [[1, "missing-object"]]);
+	});
+
+	test("warns about a removed commit and can restore it", async () => {
+		const backup = [`pick ${one} # one`, `pick ${two} # two`, `pick ${three} # three`];
+		const document = await openTodo(repository, [backup[0], backup[2]], { "git-rebase-todo.backup": backup });
+		const [warning] = await diagnostics(document, found => found.length > 0);
+		assert.strictEqual(warning.severity, vscode.DiagnosticSeverity.Warning);
+
+		const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>("vscode.executeCodeActionProvider", document.uri, warning.range);
+		const restore = actions.find(action => action.title.startsWith("Restore"))!;
+		await vscode.workspace.applyEdit(restore.edit!);
+		assert.deepStrictEqual(document.getText().trimEnd().split("\n"), backup);
+		assert.deepStrictEqual(await diagnostics(document, found => found.length === 0), []);
+		await vscode.commands.executeCommand("workbench.action.files.revert");
+	});
+
+	test("follows rebase.missingCommitsCheck", async () => {
+		repository.git("config", "rebase.missingCommitsCheck", "error");
+		try {
+			const document = await openTodo(repository, [`pick ${one}`], { "git-rebase-todo.backup": [`pick ${one}`, `pick ${two}`] });
+			const [error] = await diagnostics(document, found => found.length > 0);
+			assert.strictEqual(error.severity, vscode.DiagnosticSeverity.Error);
+		} finally {
+			repository.git("config", "--unset", "rebase.missingCommitsCheck");
+		}
+	});
 });

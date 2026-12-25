@@ -7,6 +7,8 @@ export interface Commit {
 	subject: string;
 }
 
+export type Resolution = { oid: string; parents: number } | "missing" | "ambiguous";
+
 export interface CommitDetails {
 	oid: string;
 	author: string;
@@ -33,6 +35,50 @@ export class Git {
 				child.stdin!.end(input);
 			}
 		});
+	}
+
+	/** Looks up what each revision names, in as few git processes as possible. */
+	async resolve(revisions: string[]): Promise<Map<string, Resolution>> {
+		const resolved = new Map<string, Resolution>();
+		const unique = [...new Set(revisions)];
+		if (!unique.length) {
+			return resolved;
+		}
+		const found = new Map<string, string[]>();
+		const output = await this.run(["cat-file", "--batch-check=%(objectname)"], unique.map(revision => `${revision}^{commit}\n`).join(""));
+		output.split("\n").slice(0, unique.length).forEach((line, index) => {
+			if (/^[0-9a-f]+$/.test(line)) {
+				found.set(line, [...found.get(line) ?? [], unique[index]]);
+			} else {
+				resolved.set(unique[index], line.endsWith(" ambiguous") ? "ambiguous" : "missing");
+			}
+		});
+		if (found.size) {
+			const parents = await this.run(["log", "--no-show-signature", "--no-walk=unsorted", "--stdin", "--format=%H %P"],
+				[...found.keys()].join("\n") + "\n");
+			for (const line of parents.split("\n").filter(line => line)) {
+				const [oid, ...rest] = line.trim().split(" ");
+				for (const revision of found.get(oid) ?? []) {
+					resolved.set(revision, { oid, parents: rest.length });
+				}
+			}
+		}
+		return resolved;
+	}
+
+	/** `rebase.missingCommitsCheck`, or undefined when it is not set. */
+	async missingCommitsCheck(): Promise<string | undefined> {
+		try {
+			return (await this.run(["config", "--get", "rebase.missingCommitsCheck"])).trim().toLowerCase();
+		} catch {
+			return undefined;
+		}
+	}
+
+	/** Labels already made by a rebase in progress. */
+	async rewrittenLabels(): Promise<string[]> {
+		return (await this.run(["for-each-ref", "--format=%(refname)", "refs/rewritten/"])).split("\n")
+			.filter(ref => ref).map(ref => ref.slice("refs/rewritten/".length));
 	}
 
 	/** Branches, tags and remote branches, newest commits first. */
