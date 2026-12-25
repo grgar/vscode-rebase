@@ -143,6 +143,17 @@ suite("Todo list in a repository", () => {
 		await vscode.commands.executeCommand("workbench.action.files.revert");
 	});
 
+	test("shows the files each commit changes", async () => {
+		const document = await openTodo(repository, [`pick ${two} # two`]);
+		const hints = await vscode.commands.executeCommand<vscode.InlayHint[]>("vscode.executeInlayHintProvider", document.uri, new vscode.Range(0, 0, 1, 0));
+		assert.deepStrictEqual(hints.map(hint => hint.label), ["· two.txt"]);
+	});
+
+	test("warns about a fixup of unrelated files", async () => {
+		const document = await openTodo(repository, [`pick ${one}`, `fixup ${two}`]);
+		assert.deepStrictEqual(summary(await diagnostics(document, found => found.length > 0)), [[1, "unrelated-fixup"]]);
+	});
+
 	test("warns about a line likely to conflict", async () => {
 		const conflicting = await Repository.create(["base"]);
 		const commit = async (content: string) => {

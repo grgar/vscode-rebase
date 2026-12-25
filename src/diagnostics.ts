@@ -2,6 +2,7 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { check, Diagnosis, Facts, revisions } from "./check";
 import { Simulation } from "./conflicts";
+import { changedFiles } from "./files";
 import { readTodo, Todo } from "./todo";
 
 const source = "rebase";
@@ -15,6 +16,7 @@ async function diagnose(todo: Todo): Promise<Diagnosis[]> {
 				todo.git.missingCommitsCheck(),
 				todo.git.rewrittenLabels(),
 			]);
+			facts.files = await changedFiles(todo.git, facts.lines, facts.resolved);
 		} catch (error) {
 			// Without git the list is still checked for everything that doesn't need it.
 			console.warn("rebase: git failed", error);

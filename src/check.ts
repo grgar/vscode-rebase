@@ -28,6 +28,8 @@ export interface Facts {
 	rewrittenLabels?: string[];
 	/** What git says each commit and label target is. Undefined when git can't be asked. */
 	resolved?: Map<string, Resolution>;
+	/** The files each commit changes, by full hash. */
+	files?: Map<string, string[]>;
 }
 
 /** Revisions that `check` needs git to resolve. */
@@ -57,6 +59,9 @@ export function check(facts: Facts): Diagnosis[] {
 	// Once git has run a command, `squash` and `fixup` have something to meld into.
 	let previous = done.some(line => line.command);
 	const seen: string[] = [];
+	// Files changed by the commit that the next `squash` or `fixup` melds into, when known.
+	let group: Set<string> | undefined;
+	const changed = (line: TodoLine) => facts.files?.get(key(line.commit!.text));
 
 	for (const line of lines) {
 		for (const problem of line.problems) {
@@ -108,6 +113,20 @@ export function check(facts: Facts): Diagnosis[] {
 				}
 				seen.push(hash);
 			}
+		}
+
+		if (command === "pick" || command === "reword" || command === "edit" || command === "revert") {
+			const files = line.commit && changed(line);
+			group = files && new Set(files);
+		} else if ((command === "squash" || command === "fixup") && line.commit) {
+			const files = changed(line);
+			// Squashing unrelated changes together is often meant; a fixup of something else rarely is.
+			if (command === "fixup" && files?.length && group && !files.some(file => group!.has(file))) {
+				report(line, "unrelated-fixup", "This fixup changes none of the files in the commit it melds into", line.commit, [], "warning");
+			}
+			files?.forEach(file => group?.add(file));
+		} else if (command === "label" || command === "reset" || command === "merge") {
+			group = undefined;
 		}
 
 		for (const target of line.targets) {

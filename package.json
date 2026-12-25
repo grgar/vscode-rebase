@@ -211,6 +211,12 @@
           "default": true,
           "scope": "resource",
           "markdownDescription": "Warn about the first line of the todo list likely to stop with a conflict. Needs git 2.40."
+        },
+        "rebase.showChangedFiles": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Show the files each commit changes at the end of its line."
         }
       }
     }

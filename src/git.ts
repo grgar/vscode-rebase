@@ -67,6 +67,20 @@ export class Git {
 		return resolved;
 	}
 
+	/** The files each commit changes, by full hash. */
+	async changedFiles(oids: string[]): Promise<Map<string, string[]>> {
+		const files = new Map<string, string[]>();
+		if (oids.length) {
+			const output = await this.run(["log", "--no-show-signature", "--no-walk=unsorted", "--stdin", "--no-renames", "--name-only", "--format=%x01%H"],
+				oids.join("\n") + "\n");
+			for (const commit of output.split("\x01").slice(1)) {
+				const [oid, ...names] = commit.split("\n").filter(line => line);
+				files.set(oid, names);
+			}
+		}
+		return files;
+	}
+
 	/** `rebase.missingCommitsCheck`, or undefined when it is not set. */
 	async missingCommitsCheck(): Promise<string | undefined> {
 		try {
