@@ -199,6 +199,11 @@
         "title": "Preview Result",
         "category": "Rebase",
         "icon": "$(open-preview)"
+      },
+      {
+        "command": "rebase.addExec",
+        "title": "Run a Command After Every Commit",
+        "category": "Rebase"
       }
     ],
     "menus": {
@@ -209,6 +214,10 @@
         },
         {
           "command": "rebase.preview",
+          "when": "editorLangId == git-rebase"
+        },
+        {
+          "command": "rebase.addExec",
           "when": "editorLangId == git-rebase"
         }
       ],

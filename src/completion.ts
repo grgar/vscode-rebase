@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { projectCommands } from "./exec";
 import { commandNamed, commands, commitCommands, sameHash, TodoLine } from "./parser";
 import { readTodo, Todo } from "./todo";
 
@@ -12,6 +13,11 @@ export const completionProvider: vscode.CompletionItemProvider = {
 		const word = /^\s*(\S*)$/.exec(before);
 		if (word) {
 			return commandItems(document, position, word[1]);
+		}
+
+		const exec = /^\s*(?:exec|x)\s+/.exec(before);
+		if (exec) {
+			return execItems(todo, document, position, exec[0].length);
 		}
 
 		const merge = /^\s*(?:merge|m)\s+(-[Cc]\s+)?((?:\S+\s+)*)(\S*)$/.exec(before);
@@ -133,6 +139,17 @@ function flagItems(position: vscode.Position, command: string, typed: string): v
 		const item = new vscode.CompletionItem(flag, vscode.CompletionItemKind.Operator);
 		item.documentation = description;
 		item.range = new vscode.Range(position.translate(0, -typed.length), position);
+		return item;
+	});
+}
+
+async function execItems(todo: Todo, document: vscode.TextDocument, position: vscode.Position, start: number): Promise<vscode.CompletionItem[]> {
+	const root = await todo.git?.workTree().catch(() => undefined);
+	return (root ? await projectCommands(root) : []).map((command, order) => {
+		const item = new vscode.CompletionItem(command, vscode.CompletionItemKind.Event);
+		item.sortText = String(order).padStart(4, "0");
+		// The whole command, which may have spaces in it.
+		item.range = new vscode.Range(position.line, start, position.line, document.lineAt(position).text.length);
 		return item;
 	});
 }

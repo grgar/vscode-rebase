@@ -1,6 +1,7 @@
 import * as path from "path";
 import * as vscode from "vscode";
 import { autosquash } from "./autosquash";
+import { addExec, projectCommands } from "./exec";
 import { parse } from "./parser";
 import { preview } from "./preview";
 import { documentLines, readTodo } from "./todo";
@@ -73,6 +74,19 @@ function registerPreview(): vscode.Disposable[] {
 	];
 }
 
+async function chooseCommand(document: vscode.TextDocument): Promise<string | undefined> {
+	const root = await (await readTodo(document)).git?.workTree().catch(() => undefined);
+	const commands = root ? await projectCommands(root) : [];
+	if (commands.length) {
+		const other = "Another command…";
+		const chosen = await vscode.window.showQuickPick([...commands, other], { placeHolder: "Command to run after every commit" });
+		if (chosen !== other) {
+			return chosen;
+		}
+	}
+	return vscode.window.showInputBox({ prompt: "Command to run after every commit" });
+}
+
 export function registerActions(selector: vscode.DocumentSelector): vscode.Disposable[] {
 	const changed = new vscode.EventEmitter<void>();
 	return [
@@ -91,6 +105,15 @@ export function registerActions(selector: vscode.DocumentSelector): vscode.Dispo
 				return;
 			}
 			await replaceLines(document, result.text);
+		}),
+		vscode.commands.registerCommand("rebase.addExec", async (uri?: vscode.Uri, command?: string) => {
+			const document = targetDocument(uri);
+			command = document && (command ?? await chooseCommand(document))?.trim();
+			// Read again after choosing: the list may have changed meanwhile.
+			const lines = document && command ? addExec(parse(documentLines(document)), command) : undefined;
+			if (document && lines) {
+				await replaceLines(document, lines);
+			}
 		}),
 		vscode.languages.registerCodeLensProvider(selector, {
 			onDidChangeCodeLenses: changed.event,

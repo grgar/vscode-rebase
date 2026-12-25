@@ -1,4 +1,6 @@
 import * as cp from "child_process";
+import * as fs from "fs/promises";
+import * as path from "path";
 
 export interface Commit {
 	oid: string;
@@ -104,6 +106,22 @@ export class Git {
 			const [oid, short, subject] = line.split("\0");
 			return { oid, short, subject };
 		});
+	}
+
+	/** The top of the working tree. `--show-toplevel` can't be used from inside the git directory. */
+	async workTree(): Promise<string | undefined> {
+		const gitDirectory = path.resolve(this.directory, (await this.run(["rev-parse", "--git-dir"])).trim());
+		// A linked worktree's git directory records where its .git file is.
+		const linked = await fs.readFile(path.join(gitDirectory, "gitdir"), "utf8").catch(() => undefined);
+		if (linked) {
+			return path.dirname(linked.trim());
+		}
+		// Submodules record the working tree in their config.
+		const configured = await this.run(["config", "--get", "core.worktree"]).catch(() => "");
+		if (configured.trim()) {
+			return path.resolve(gitDirectory, configured.trim());
+		}
+		return path.basename(gitDirectory) === ".git" ? path.dirname(gitDirectory) : undefined;
 	}
 
 	async branches(): Promise<string[]> {
