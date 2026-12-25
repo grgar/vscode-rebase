@@ -5,6 +5,7 @@ import { completionProvider } from "./completion";
 import { registerDiagnostics } from "./diagnostics";
 import { registerChangedFiles } from "./files";
 import { registerLabels } from "./labels";
+import { registerOutline } from "./outline";
 import { registerShortcuts } from "./shortcuts";
 
 const selector: vscode.DocumentSelector = { language: "git-rebase" };
@@ -15,6 +16,7 @@ export function activate(context: vscode.ExtensionContext) {
 		...registerCommits(selector),
 		...registerDiagnostics(selector),
 		...registerLabels(selector),
+		...registerOutline(selector),
 		...registerShortcuts(),
 		...registerActions(selector),
 		...registerChangedFiles(selector),
