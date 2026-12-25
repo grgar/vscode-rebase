@@ -193,6 +193,12 @@
         "command": "rebase.autosquash",
         "title": "Autosquash Fixup Commits",
         "category": "Rebase"
+      },
+      {
+        "command": "rebase.preview",
+        "title": "Preview Result",
+        "category": "Rebase",
+        "icon": "$(open-preview)"
       }
     ],
     "menus": {
@@ -200,6 +206,17 @@
         {
           "command": "rebase.autosquash",
           "when": "editorLangId == git-rebase"
+        },
+        {
+          "command": "rebase.preview",
+          "when": "editorLangId == git-rebase"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "rebase.preview",
+          "when": "editorLangId == git-rebase",
+          "group": "navigation"
         }
       ]
     },

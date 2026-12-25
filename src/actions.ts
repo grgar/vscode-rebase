@@ -2,7 +2,8 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { autosquash } from "./autosquash";
 import { parse } from "./parser";
-import { documentLines } from "./todo";
+import { preview } from "./preview";
+import { documentLines, readTodo } from "./todo";
 
 /** Replaces the lines that differ, so the rest of the document keeps its cursors and decorations. */
 export async function replaceLines(document: vscode.TextDocument, lines: string[]): Promise<void> {
@@ -36,9 +37,46 @@ export function targetDocument(uri?: vscode.Uri): vscode.TextDocument | undefine
 		: vscode.window.activeTextEditor?.document;
 }
 
+const previewScheme = "git-rebase-preview";
+
+/** The preview of a todo list is a read-only document that follows it. */
+export function previewUri(source: vscode.Uri): vscode.Uri {
+	return vscode.Uri.from({ scheme: previewScheme, path: "/Rebase result", query: source.toString() });
+}
+
+function registerPreview(): vscode.Disposable[] {
+	const changed = new vscode.EventEmitter<vscode.Uri>();
+	return [
+		changed,
+		vscode.workspace.onDidChangeTextDocument(event => {
+			if (event.document.languageId === "git-rebase") {
+				changed.fire(previewUri(event.document.uri));
+			}
+		}),
+		vscode.workspace.registerTextDocumentContentProvider(previewScheme, {
+			onDidChange: changed.event,
+			async provideTextDocumentContent(uri) {
+				const document = targetDocument(vscode.Uri.parse(uri.query));
+				if (!document) {
+					return "The todo list has been closed.\n";
+				}
+				const todo = await readTodo(document);
+				return preview(todo.lines, todo.done, todo.backup);
+			},
+		}),
+		vscode.commands.registerCommand("rebase.preview", async (uri?: vscode.Uri) => {
+			const document = targetDocument(uri);
+			if (document) {
+				await vscode.window.showTextDocument(previewUri(document.uri), { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
+			}
+		}),
+	];
+}
+
 export function registerActions(selector: vscode.DocumentSelector): vscode.Disposable[] {
 	const changed = new vscode.EventEmitter<void>();
 	return [
+		...registerPreview(),
 		changed,
 		vscode.workspace.onDidChangeTextDocument(event => {
 			if (event.document.languageId === "git-rebase") {
