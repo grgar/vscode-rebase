@@ -46,6 +46,15 @@
     "virtualWorkspaces": false
   },
   "contributes": {
+    "grammars": [
+      {
+        "scopeName": "text.git-rebase.commands",
+        "path": "./syntaxes/rebase.injection.json",
+        "injectTo": [
+          "text.git-rebase"
+        ]
+      }
+    ],
     "keybindings": [
       {
         "key": "p",

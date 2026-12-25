@@ -1,5 +1,12 @@
-import type * as vscode from "vscode";
+import * as vscode from "vscode";
+import { completionProvider } from "./completion";
 
-export function activate(_context: vscode.ExtensionContext) { }
+const selector: vscode.DocumentSelector = { language: "git-rebase" };
+
+export function activate(context: vscode.ExtensionContext) {
+	context.subscriptions.push(
+		vscode.languages.registerCompletionItemProvider(selector, completionProvider, " ", "-"),
+	);
+}
 
 export function deactivate() { }

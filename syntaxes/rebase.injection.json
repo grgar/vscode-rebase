@@ -1,0 +1,102 @@
+{
+	"name": "Git Rebase commands",
+	"scopeName": "text.git-rebase.commands",
+	"injectionSelector": "L:text.git-rebase - comment - source.shell",
+	"patterns": [
+		{
+			"comment": "A comment character other than #, which the built-in grammar does not know about",
+			"name": "comment.line.git-rebase",
+			"match": "^\\s*[;@!$%^&|:].*$"
+		},
+		{
+			"name": "meta.commit-command.git-rebase",
+			"match": "^\\s*(fixup|f)\\s+(-[Cc])\\s*([0-9a-f]+)\\s*(.*)$",
+			"captures": {
+				"1": {
+					"name": "support.function.git-rebase"
+				},
+				"2": {
+					"name": "keyword.operator.option.git-rebase"
+				},
+				"3": {
+					"name": "constant.sha.git-rebase"
+				},
+				"4": {
+					"name": "meta.commit-message.git-rebase"
+				}
+			}
+		},
+		{
+			"name": "meta.commit-command.git-rebase",
+			"match": "^\\s*(revert)\\s+([0-9a-f]+)\\s*(.*)$",
+			"captures": {
+				"1": {
+					"name": "support.function.git-rebase"
+				},
+				"2": {
+					"name": "constant.sha.git-rebase"
+				},
+				"3": {
+					"name": "meta.commit-message.git-rebase"
+				}
+			}
+		},
+		{
+			"name": "meta.commit-command.git-rebase",
+			"match": "^\\s*(merge|m)\\s+(?:(-[Cc])\\s*([0-9a-f]+)\\s+)?([^#\\n]*?)\\s*(#\\s.*)?$",
+			"captures": {
+				"1": {
+					"name": "support.function.git-rebase"
+				},
+				"2": {
+					"name": "keyword.operator.option.git-rebase"
+				},
+				"3": {
+					"name": "constant.sha.git-rebase"
+				},
+				"4": {
+					"name": "entity.name.tag.label.git-rebase"
+				},
+				"5": {
+					"name": "meta.commit-message.git-rebase"
+				}
+			}
+		},
+		{
+			"name": "meta.commit-command.git-rebase",
+			"match": "^\\s*(label|l|reset|t)\\s+(\\[new root\\]|\\S+)\\s*(.*)$",
+			"captures": {
+				"1": {
+					"name": "support.function.git-rebase"
+				},
+				"2": {
+					"name": "entity.name.tag.label.git-rebase"
+				},
+				"3": {
+					"name": "meta.commit-message.git-rebase"
+				}
+			}
+		},
+		{
+			"name": "meta.commit-command.git-rebase",
+			"match": "^\\s*(update-ref|u)\\s+(\\S+)\\s*$",
+			"captures": {
+				"1": {
+					"name": "support.function.git-rebase"
+				},
+				"2": {
+					"name": "variable.other.ref.git-rebase"
+				}
+			}
+		},
+		{
+			"name": "meta.commit-command.git-rebase",
+			"match": "^\\s*(noop)\\s*$",
+			"captures": {
+				"1": {
+					"name": "support.function.git-rebase"
+				}
+			}
+		}
+	]
+}
