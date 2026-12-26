@@ -37,7 +37,8 @@
     "color": "#f6f8fa"
   },
   "activationEvents": [
-    "onLanguage:git-rebase"
+    "onLanguage:git-rebase",
+    "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "capabilities": {
@@ -48,6 +49,15 @@
     "virtualWorkspaces": false
   },
   "contributes": {
+    "views": {
+      "scm": [
+        {
+          "id": "rebase.progress",
+          "name": "Rebase",
+          "when": "rebase.inProgress"
+        }
+      ]
+    },
     "grammars": [
       {
         "scopeName": "text.git-rebase.commands",

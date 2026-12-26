@@ -7,6 +7,7 @@ import { registerDiagnostics } from "./diagnostics";
 import { registerHints } from "./hints";
 import { registerLabels } from "./labels";
 import { registerOutline } from "./outline";
+import { registerProgress } from "./progress";
 import { registerShortcuts } from "./shortcuts";
 
 const selector: vscode.DocumentSelector = { language: "git-rebase" };
@@ -22,6 +23,7 @@ export function activate(context: vscode.ExtensionContext) {
 		...registerActions(selector),
 		...registerBranches(selector),
 		...registerHints(selector),
+		...registerProgress(),
 	);
 }
 
