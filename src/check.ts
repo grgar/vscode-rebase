@@ -1,5 +1,6 @@
-import type { Resolution } from "./git";
+import type { Ref, Resolution } from "./git";
 import { commandNamed, commands, commitCommands, sameHash, TodoLine } from "./parser";
+import { groupEnd } from "./refs";
 
 export interface Edit {
 	title: string;
@@ -30,6 +31,12 @@ export interface Facts {
 	resolved?: Map<string, Resolution>;
 	/** The files each commit changes, by full hash. */
 	files?: Map<string, string[]>;
+	/** Local branches and tags. */
+	refs?: Ref[];
+	/** The branch being rebased. */
+	head?: string;
+	/** Commits outside the list that moving a ref away from would not lose, being part of the new base. */
+	kept?: Set<string>;
 }
 
 /** Revisions that `check` needs git to resolve. */
@@ -144,7 +151,7 @@ export function check(facts: Facts): Diagnosis[] {
 		}
 	}
 
-	diagnoses.push(...removedCommits(facts, key));
+	diagnoses.push(...removedCommits(facts, key), ...updateRefs(facts, key), ...removedRefs(facts, key));
 	return diagnoses;
 }
 
@@ -181,6 +188,75 @@ function removedCommits({ lines, done, backup, missingCommits }: Facts, key: (ha
 			start: first.word!.start,
 			end: first.word!.end,
 			fixes,
+		}];
+	});
+}
+
+/** What git would do with each `update-ref` line. It checks none of this when the list is saved. */
+function updateRefs({ lines, done, backup, resolved, refs, head, kept }: Facts, key: (hash: string) => string): Diagnosis[] {
+	const rebased = new Set([...lines, ...done, ...backup ?? []].flatMap(line => line.commit ? [key(line.commit.text)] : []));
+	const seen = new Set(done.flatMap(line => line.command === "update-ref" && line.name ? [line.name.text] : []));
+
+	return lines.flatMap((line): Diagnosis[] => {
+		const name = line.command === "update-ref" && !line.problems.length ? line.name : undefined;
+		if (!name) {
+			return [];
+		}
+		const found = (code: string, severity: Diagnosis["severity"], message: string): Diagnosis[] => [{
+			code, severity, message, line: line.index, start: name.start, end: name.end,
+			fixes: [{ title: "Delete this line", start: { line: line.index, character: 0 }, end: { line: line.index + 1, character: 0 }, newText: "" }],
+		}];
+		const short = name.text.replace(/^refs\/(heads|tags)\//, "");
+		const duplicate = seen.has(name.text);
+		seen.add(name.text);
+
+		if (name.text === head) {
+			return found("update-head", "error", `'${short}' is the branch being rebased, and would be left here without the commits below`);
+		}
+		if (duplicate) {
+			return found("duplicate-ref", "warning", `'${short}' is updated more than once; only the last one counts`);
+		}
+		const clash = refs?.find(ref => ref.name.startsWith(`${name.text}/`) || name.text.startsWith(`${ref.name}/`));
+		if (clash) {
+			return found("ref-clash", "error", `'${short}' can't be created because '${clash.name}' exists`);
+		}
+		const existing = refs?.find(ref => ref.name === name.text);
+		if (existing?.worktree) {
+			return found("ref-checked-out", "warning", `'${short}' is checked out at ${existing.worktree}, which would be left out of date`);
+		}
+		if (existing && resolved && !rebased.has(existing.commit) && !kept?.has(existing.commit)) {
+			return found("ref-moved", "warning", `'${short}' points at ${existing.commit.slice(0, 7)}, which isn't being rebased; moving it here leaves that behind`);
+		}
+		return [];
+	});
+}
+
+/** Branches whose `update-ref` line was deleted, which git then leaves on the old commits. */
+function removedRefs({ lines, done, backup }: Facts, key: (hash: string) => string): Diagnosis[] {
+	const first = lines.find(line => line.command || line.kind === "unknown");
+	if (!backup || !first) {
+		return [];
+	}
+	const listed = new Set([...lines, ...done].flatMap(line => line.command === "update-ref" && line.name ? [line.name.text] : []));
+
+	return backup.flatMap((removed, index): Diagnosis[] => {
+		const name = removed.command === "update-ref" ? removed.name?.text : undefined;
+		if (!name || listed.has(name)) {
+			return [];
+		}
+		// Put it back after the commit it followed, wherever that is now.
+		const commit = backup.slice(0, index).reverse().find(line => line.commit)?.commit?.text;
+		const followed = commit ? lines.find(line => line.commit && sameHash(key(line.commit.text), key(commit))) : undefined;
+		const after = followed ? lines[groupEnd(lines, followed.index)] : undefined;
+		const at = after ? { line: after.index, character: after.text.length } : { line: first.index, character: 0 };
+		return [{
+			code: "removed-ref",
+			severity: "warning",
+			message: `'${name.replace(/^refs\/(heads|tags)\//, "")}' will stay on the old commits: its update-ref line was removed`,
+			line: first.index,
+			start: first.word!.start,
+			end: first.word!.end,
+			fixes: [{ title: `Restore '${removed.text}'`, start: at, end: at, newText: after ? `\n${removed.text}` : `${removed.text}\n` }],
 		}];
 	});
 }

@@ -3,6 +3,8 @@ import * as vscode from "vscode";
 import { check, Diagnosis, Facts, revisions } from "./check";
 import { Simulation } from "./conflicts";
 import { changedFiles } from "./files";
+import { Ref } from "./git";
+import { updatedRefs } from "./refs";
 import { readTodo, Todo } from "./todo";
 
 const source = "rebase";
@@ -17,12 +19,24 @@ async function diagnose(todo: Todo): Promise<Diagnosis[]> {
 				todo.git.rewrittenLabels(),
 			]);
 			facts.files = await changedFiles(todo.git, facts.lines, facts.resolved);
+			if (facts.lines.some(line => line.command === "update-ref")) {
+				facts.refs = await todo.git.refs();
+				facts.kept = await keptTips(todo, facts.refs);
+			}
 		} catch (error) {
 			// Without git the list is still checked for everything that doesn't need it.
 			console.warn("rebase: git failed", error);
 		}
 	}
 	return check(facts);
+}
+
+/** Tips of the refs being updated that are already part of the new base, so moving them on loses nothing. */
+async function keptTips({ git, base, lines }: Todo, refs: Ref[]): Promise<Set<string>> {
+	const names = updatedRefs(lines);
+	const tips = refs.filter(ref => names.has(ref.name)).map(ref => ref.commit);
+	const kept = await Promise.all(tips.map(async tip => base && await git!.isAncestor(tip, base) ? [tip] : []));
+	return new Set(kept.flat());
 }
 
 export function registerDiagnostics(selector: vscode.DocumentSelector): vscode.Disposable[] {
