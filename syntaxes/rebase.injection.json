@@ -1,7 +1,7 @@
 {
 	"name": "Git Rebase commands",
 	"scopeName": "text.git-rebase.commands",
-	"injectionSelector": "L:text.git-rebase - comment - source.shell",
+	"injectionSelector": "L:text.git-rebase - comment - meta.embedded",
 	"patterns": [
 		{
 			"comment": "A comment character other than #, which the built-in grammar does not know about",
@@ -97,6 +97,34 @@
 					"name": "support.function.git-rebase"
 				}
 			}
+		},
+		{
+			"comment": "The built-in grammar includes the shell grammar only inside captures, which does not get it loaded",
+			"name": "meta.commit-command.git-rebase",
+			"match": "^\\s*(exec|x)\\s+(.*)$",
+			"captures": {
+				"1": {
+					"name": "support.function.git-rebase"
+				},
+				"2": {
+					"name": "meta.embedded.line.shell",
+					"patterns": [
+						{
+							"include": "source.shell"
+						}
+					]
+				}
+			}
+		},
+		{
+			"comment": "Never matches; naming the shell grammar here is what gets it loaded",
+			"begin": "(?!)",
+			"end": "(?!)",
+			"patterns": [
+				{
+					"include": "source.shell"
+				}
+			]
 		}
 	]
 }

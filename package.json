@@ -54,7 +54,10 @@
         "path": "./syntaxes/rebase.injection.json",
         "injectTo": [
           "text.git-rebase"
-        ]
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.line.shell": "shellscript"
+        }
       }
     ],
     "keybindings": [

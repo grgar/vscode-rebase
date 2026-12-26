@@ -5,7 +5,7 @@ Completion, checking and shortcuts for the todo list of `git rebase -i`.
 ## Editing
 
 - **Completion** of commands, commit hashes (commits you removed come first), `fixup` and `merge` flags, labels and, for `update-ref`, branches.
-- **Highlighting** of every command, including `label`, `reset`, `merge` and `update-ref`.
+- **Highlighting** of every command, including `label`, `reset`, `merge` and `update-ref`, and of the shell written on `exec` lines.
 - **Commit details** on hover. <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+click a hash to open its diff.
 - **Problems** as you type: unknown commands and commits, `squash` or `fixup` with nothing before it, labels used before they are defined, picking a merge commit, repeated commits, and commits removed without `drop` (following `rebase.missingCommitsCheck`). Most have a quick fix.
 - **Labels**: go to definition, find references and rename.
