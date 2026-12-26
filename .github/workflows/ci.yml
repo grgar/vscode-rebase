@@ -21,6 +21,7 @@ jobs:
       # development; Node 22 ships npm 10, which runs them all.
       - run: npm install -g npm@12
       - run: npm ci
+      - run: xvfb-run -a npm test
       # Needs no secrets, so it also works for pull requests from forks.
       - name: Package
         run: make package suffix=-pr.${{ github.event.number }}.${{ github.run_number }}

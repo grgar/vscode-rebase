@@ -1,6 +1,13 @@
+.github/**
 .vscode/**
 .vscode-test/**
+.vscode-test.mjs
+src/**
 .gitignore
-.github/**
 Makefile
+**/tsconfig.json
+**/eslint.config.mjs
+**/*.map
+**/*.ts
+out/test/**
 package-lock.json
