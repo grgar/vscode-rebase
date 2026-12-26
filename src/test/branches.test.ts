@@ -43,6 +43,19 @@ suite("Branches", () => {
 		assert.deepStrictEqual(await complete(document, 2, 11), ["refs/heads/middle", "refs/heads/other"]);
 	});
 
+	test("completes branches and tags after labels on reset and merge", async () => {
+		repository.git("tag", "v2", one);
+		try {
+			const document = await openTodo(["label middle", "reset ", "merge "]);
+			// The label hides the branch of the same name.
+			const expected = ["middle", "main", "other", "v2"];
+			assert.deepStrictEqual(await complete(document, 1, 6), expected);
+			assert.deepStrictEqual((await complete(document, 2, 6)).filter(label => !label.startsWith("-")), expected);
+		} finally {
+			repository.git("tag", "-d", "v2");
+		}
+	});
+
 	test("adds the update-ref lines --update-refs would", async () => {
 		const document = await openTodo([`pick ${one}`, `pick ${two}`, `fixup ${three}`]);
 		await vscode.commands.executeCommand("rebase.updateBranches", document.uri);

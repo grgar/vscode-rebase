@@ -37,13 +37,13 @@ suite("Todo list in a repository", () => {
 
 	test("completes labels defined above, and branches", async () => {
 		const document = await openTodo(repository, ["label onto", "reset ", "label later", "update-ref "]);
-		assert.deepStrictEqual(await complete(document, 1, 6), ["onto"]);
+		assert.deepStrictEqual(await complete(document, 1, 6), ["onto", "main"]);
 		assert.deepStrictEqual(await complete(document, 3, 11), ["refs/heads/main"]);
 	});
 
 	test("completes labels after a merge's commit", async () => {
 		const document = await openTodo(repository, ["label topic", `merge -C ${one} to`]);
-		assert.deepStrictEqual(await complete(document, 1, document.lineAt(1).text.length), ["topic"]);
+		assert.deepStrictEqual(await complete(document, 1, document.lineAt(1).text.length), ["topic", "main"]);
 	});
 
 	test("replaces the old subject along with the commit", async () => {

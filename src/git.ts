@@ -14,6 +14,8 @@ export type Resolution = { oid: string; parents: string[] } | "missing" | "ambig
 export interface Ref {
 	/** The full name, such as `refs/heads/main`. */
 	name: string;
+	/** The shortest name that still means this ref, such as `main`. */
+	short: string;
 	/** The commit it points at, through any tag object. */
 	commit: string;
 	/** The worktree it is checked out in. */
@@ -133,12 +135,14 @@ export class Git {
 		return path.basename(gitDirectory) === ".git" ? path.dirname(gitDirectory) : undefined;
 	}
 
-	/** Local branches and tags. */
+	/** Local branches, tags and remote branches. */
 	async refs(): Promise<Ref[]> {
-		const output = await this.run(["for-each-ref", "--format=%(refname)%00%(objectname)%00%(*objectname)%00%(worktreepath)", "refs/heads", "refs/tags"]);
-		return output.split("\n").filter(line => line).map(line => {
-			const [name, object, peeled, worktree] = line.split("\0");
-			return { name, commit: peeled || object, worktree: worktree || undefined };
+		const output = await this.run(["for-each-ref", "--format=%(refname)%00%(refname:short)%00%(objectname)%00%(*objectname)%00%(worktreepath)%00%(symref)",
+			"refs/heads", "refs/tags", "refs/remotes"]);
+		return output.split("\n").filter(line => line).flatMap(line => {
+			const [name, short, object, peeled, worktree, symref] = line.split("\0");
+			// `origin/HEAD` only points at another branch.
+			return symref ? [] : [{ name, short, commit: peeled || object, worktree: worktree || undefined }];
 		});
 	}
 

@@ -31,7 +31,7 @@ export const completionProvider: vscode.CompletionItemProvider = {
 				return commitItems(todo, document, position, typed, false);
 			}
 			const flags = !flag && !words && /^(-[Cc]?)?$/.test(typed) ? flagItems(position, "merge", typed) : [];
-			return [...flags, ...labelItems(todo, position, typed)];
+			return [...flags, ...await targetItems(todo, position, typed)];
 		}
 
 		const [, written, flag, typed] = /^\s*(\S+)\s+(-[Cc]\s+)?(\S*)$/.exec(before) ?? [];
@@ -44,7 +44,7 @@ export const completionProvider: vscode.CompletionItemProvider = {
 			return typed.startsWith("-") ? flags : [...flags, ...await commitItems(todo, document, position, typed, true)];
 		}
 		if (command === "reset") {
-			return labelItems(todo, position, typed);
+			return targetItems(todo, position, typed);
 		}
 		if (command === "update-ref") {
 			return refItems(todo, position, typed);
@@ -92,20 +92,35 @@ async function commitItems(todo: Todo, document: vscode.TextDocument, position: 
 	return items;
 }
 
-function labelItems(todo: Todo, position: vscode.Position, typed: string): vscode.CompletionItem[] {
+/** What `reset` and `merge` can name: labels defined above, then branches and tags. */
+async function targetItems(todo: Todo, position: vscode.Position, typed: string): Promise<vscode.CompletionItem[]> {
 	const labels = new Set([...todo.done, ...todo.lines.slice(0, position.line)]
 		.flatMap(line => line.command === "label" && line.name ? [line.name.text] : []));
-	return [...labels].map(label => {
-		const item = new vscode.CompletionItem(label, vscode.CompletionItemKind.Constant);
-		item.range = new vscode.Range(position.translate(0, -typed.length), position);
+	const range = new vscode.Range(position.translate(0, -typed.length), position);
+	const item = (name: string, kind: vscode.CompletionItemKind, rank: number) => {
+		const item = new vscode.CompletionItem(name, kind);
+		item.sortText = `${rank}${name}`;
+		item.range = range;
 		return item;
-	});
+	};
+	// A label hides a ref of the same name, as it does for git.
+	const refs = (await todo.git?.refs().catch(() => []) ?? []).filter(ref => !labels.has(ref.short));
+	return [
+		...[...labels].map(label => item(label, vscode.CompletionItemKind.Constant, 0)),
+		...refs.map(ref => {
+			const rank = ref.name.startsWith("refs/heads/") ? 1 : ref.name.startsWith("refs/tags/") ? 2 : 3;
+			const found = item(ref.short, vscode.CompletionItemKind.Reference, rank);
+			found.detail = ref.name;
+			return found;
+		}),
+	];
 }
 
 async function refItems(todo: Todo, position: vscode.Position, typed: string): Promise<vscode.CompletionItem[]> {
 	const others = todo.lines.filter(line => line.index !== position.line);
 	const listed = updatedRefs([...todo.done, ...others]);
-	const refs = (await todo.git?.refs().catch(() => []) ?? []).filter(ref => ref.name !== todo.head && !listed.has(ref.name));
+	const refs = (await todo.git?.refs().catch(() => []) ?? [])
+		.filter(ref => !ref.name.startsWith("refs/remotes/") && ref.name !== todo.head && !listed.has(ref.name));
 	const resolved = await todo.git?.resolve(others.flatMap(line => line.commit ? [line.commit.text] : [])).catch(() => undefined);
 	const inList = new Map([...resolved ?? []].flatMap(([hash, found]) => typeof found === "object" ? [[found.oid, hash] as const] : []));
 
