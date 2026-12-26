@@ -12,6 +12,8 @@ async function openTodo(repository: Repository, lines: string[], files?: { [name
 	return document;
 }
 
+const text = (hint: vscode.InlayHint) => typeof hint.label === "string" ? hint.label : hint.label.map(part => part.value).join("");
+
 suite("Todo list in a repository", () => {
 	let repository: Repository;
 	let one: string, two: string, three: string;
@@ -146,7 +148,7 @@ suite("Todo list in a repository", () => {
 	test("shows the files each commit changes", async () => {
 		const document = await openTodo(repository, [`pick ${two} # two`]);
 		const hints = await vscode.commands.executeCommand<vscode.InlayHint[]>("vscode.executeInlayHintProvider", document.uri, new vscode.Range(0, 0, 1, 0));
-		assert.deepStrictEqual(hints.map(hint => hint.label), ["· two.txt"]);
+		assert.deepStrictEqual(hints.map(text), ["· two.txt"]);
 	});
 
 	test("warns about a fixup of unrelated files", async () => {

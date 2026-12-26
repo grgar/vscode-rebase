@@ -264,7 +264,18 @@
           "default": true,
           "scope": "resource",
           "markdownDescription": "Show the files each commit changes at the end of its line."
+        },
+        "rebase.showRefs": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Show the branches and tags pointing at each commit at the end of its line."
         }
+      }
+    },
+    "configurationDefaults": {
+      "[git-rebase]": {
+        "editor.inlayHints.maximumLength": 0
       }
     }
   },

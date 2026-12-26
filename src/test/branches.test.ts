@@ -43,6 +43,27 @@ suite("Branches", () => {
 		assert.deepStrictEqual(await complete(document, 2, 11), ["refs/heads/middle", "refs/heads/other"]);
 	});
 
+	test("shows the refs on each commit, marking branches that would stay", async () => {
+		repository.git("tag", "-a", "-m", "v1", "v1", two);
+		repository.git("update-ref", "refs/remotes/origin/middle", two);
+		repository.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/middle");
+		try {
+			const labels = async (lines: string[]) => {
+				const document = await openTodo(lines);
+				const hints = await vscode.commands.executeCommand<vscode.InlayHint[]>(
+					"vscode.executeInlayHintProvider", document.uri, new vscode.Range(0, 0, lines.length, 0));
+				return hints.map(hint => typeof hint.label === "string" ? hint.label : hint.label.map(part => part.value).join(""))
+					.filter(label => label.startsWith("("));
+			};
+			assert.deepStrictEqual(await labels([`pick ${two}`]), ["(middle (stays), tag: v1, origin/middle)"]);
+			assert.deepStrictEqual(await labels([`pick ${two}`, "update-ref refs/heads/middle"]), ["(middle, tag: v1, origin/middle)"]);
+		} finally {
+			repository.git("tag", "-d", "v1");
+			repository.git("symbolic-ref", "-d", "refs/remotes/origin/HEAD");
+			repository.git("update-ref", "-d", "refs/remotes/origin/middle");
+		}
+	});
+
 	test("completes branches and tags after labels on reset and merge", async () => {
 		repository.git("tag", "v2", one);
 		try {

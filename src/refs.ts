@@ -45,3 +45,23 @@ export function missingBranches(lines: TodoLine[], done: TodoLine[], refs: Ref[]
 		.filter(ref => ref.name.startsWith("refs/heads/") && ref.name !== head && !listed.has(ref.name) && ref.commit === oid(line.commit!.text))
 		.map(ref => ({ line: line.index, ref: ref.name, worktree: ref.worktree })));
 }
+
+/** Where a ref sorts: local branches first, then tags, then remote branches. */
+function rank(ref: Ref): number {
+	return ref.name.startsWith("refs/heads/") ? 0 : ref.name.startsWith("refs/tags/") ? 1 : 2;
+}
+
+export interface Decoration {
+	ref: Ref;
+	label: string;
+	/** A local branch the rebase would leave on the commit, having no `update-ref` line. */
+	stays: boolean;
+}
+
+/** The refs pointing at a commit, as `git log --decorate` lists them. */
+export function decorations(refs: Ref[], commit: string, updated: Set<string>, head?: string): Decoration[] {
+	return refs.filter(ref => ref.commit === commit).sort((a, b) => rank(a) - rank(b)).map(ref => {
+		const stays = rank(ref) === 0 && ref.name !== head && !updated.has(ref.name);
+		return { ref, stays, label: `${rank(ref) === 1 ? "tag: " : ""}${ref.short}${stays ? " (stays)" : ""}` };
+	});
+}

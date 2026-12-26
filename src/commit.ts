@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { parse } from "./parser";
+import { decorations, updatedRefs } from "./refs";
 import { documentLines, gitFor, readTodo } from "./todo";
 
 const scheme = "git-rebase-commit";
@@ -34,7 +35,7 @@ export function registerCommits(selector: vscode.DocumentSelector): vscode.Dispo
 		try {
 			const details = await git.details(at.revision);
 			directories.add(git.directory);
-			return { details, range: at.range, uri: uriFor({ directory: git.directory, oid: details.oid }) };
+			return { details, git, range: at.range, uri: uriFor({ directory: git.directory, oid: details.oid }) };
 		} catch {
 			// Not a commit, which the diagnostics report.
 			return undefined;
@@ -48,15 +49,26 @@ export function registerCommits(selector: vscode.DocumentSelector): vscode.Dispo
 				if (!found) {
 					return undefined;
 				}
-				const { details, range, uri } = found;
+				const { details, git, range, uri } = found;
 				const markdown = new vscode.MarkdownString();
-				markdown.isTrusted = { enabledCommands: ["vscode.open"] };
+				markdown.isTrusted = { enabledCommands: ["vscode.open", "rebase.updateBranches"] };
+				const link = (title: string, command: string, args: unknown[]) =>
+					`[${title}](command:${command}?${encodeURIComponent(JSON.stringify(args)).replace(/\(/g, "%28").replace(/\)/g, "%29")})`;
 				// Commit messages and file names are appended as plain text so they can't add links.
 				markdown.appendText(`${details.author}, ${details.date}\n\n${details.message}`);
 				if (details.stat) {
 					markdown.appendCodeblock(details.stat, "text");
 				}
-				markdown.appendMarkdown(`\n\n[Show diff](command:vscode.open?${encodeURIComponent(JSON.stringify([uri]))})`);
+				const todo = await readTodo(document);
+				const refs = await git.refs().catch(() => []);
+				const line = todo.lines[position.line];
+				for (const { ref, label, stays } of decorations(refs, details.oid, updatedRefs([...todo.done, ...todo.lines]), todo.head)) {
+					markdown.appendText(`\n\n${label}`);
+					if (stays && line.command !== "drop" && !ref.worktree) {
+						markdown.appendMarkdown(` ${link("Add update-ref line", "rebase.updateBranches", [document.uri, ref.name])}`);
+					}
+				}
+				markdown.appendMarkdown(`\n\n${link("Show diff", "vscode.open", [uri])}`);
 				return new vscode.Hover(markdown, range);
 			},
 		}),

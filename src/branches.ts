@@ -79,7 +79,7 @@ export function registerBranches(selector: vscode.DocumentSelector): vscode.Disp
 		}),
 
 		vscode.commands.registerCommand("rebase.updateBranches", async (uri?: vscode.Uri, ref?: string) => {
-			const document = targetDocument(uri);
+			const document = targetDocument(uri && vscode.Uri.from(uri));
 			if (!document) {
 				return;
 			}
