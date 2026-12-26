@@ -20,7 +20,11 @@ Completion, checking and shortcuts for the todo list of `git rebase -i`.
 
 Turn off the branches and tags with `rebase.showRefs`, the changed files with `rebase.showChangedFiles` and the conflict warnings with `rebase.conflictWarnings`.
 
-Commit details and checks against the repository run `git`, so they need a trusted workspace.
+## Progress
+
+While a rebase is stopped, a **Rebase** view in Source Control lists the commands already run, the one git stopped on and those still to come. Click a commit to see its diff.
+
+Commit details, the view and checks against the repository run `git`, so they need a trusted workspace.
 
 ### GitLens
 
