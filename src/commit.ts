@@ -19,13 +19,16 @@ function commitAt(document: vscode.TextDocument, position: vscode.Position) {
 	return range.contains(position) ? { revision: commit.text, range } : undefined;
 }
 
+// Only directories the extension has made a link for are read, whatever a URI says.
+const directories = new Set<string>();
+
+/** A read-only document showing a commit's diff. */
+export function commitUri(directory: string, oid: string): vscode.Uri {
+	directories.add(directory);
+	return vscode.Uri.from({ scheme, path: `/${oid.slice(0, 12)}.diff`, query: JSON.stringify({ directory, oid } satisfies CommitLocation) });
+}
+
 export function registerCommits(selector: vscode.DocumentSelector): vscode.Disposable[] {
-	// Only directories of todo lists that have been open are read, whatever a URI says.
-	const directories = new Set<string>();
-
-	const uriFor = ({ directory, oid }: CommitLocation) =>
-		vscode.Uri.from({ scheme, path: `/${oid.slice(0, 12)}.diff`, query: JSON.stringify({ directory, oid }) });
-
 	const find = async (document: vscode.TextDocument, position: vscode.Position) => {
 		const at = commitAt(document, position);
 		const git = at && (await readTodo(document)).git;
@@ -34,8 +37,7 @@ export function registerCommits(selector: vscode.DocumentSelector): vscode.Dispo
 		}
 		try {
 			const details = await git.details(at.revision);
-			directories.add(git.directory);
-			return { details, git, range: at.range, uri: uriFor({ directory: git.directory, oid: details.oid }) };
+			return { details, git, range: at.range, uri: commitUri(git.directory, details.oid) };
 		} catch {
 			// Not a commit, which the diagnostics report.
 			return undefined;
