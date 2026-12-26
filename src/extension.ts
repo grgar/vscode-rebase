@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { registerActions } from "./actions";
+import { registerBranches } from "./branches";
 import { registerCommits } from "./commit";
 import { completionProvider } from "./completion";
 import { registerDiagnostics } from "./diagnostics";
@@ -19,6 +20,7 @@ export function activate(context: vscode.ExtensionContext) {
 		...registerOutline(selector),
 		...registerShortcuts(),
 		...registerActions(selector),
+		...registerBranches(selector),
 		...registerChangedFiles(selector),
 	);
 }

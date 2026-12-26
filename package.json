@@ -204,6 +204,16 @@
         "command": "rebase.addExec",
         "title": "Run a Command After Every Commit",
         "category": "Rebase"
+      },
+      {
+        "command": "rebase.createBranch",
+        "title": "Create a Branch Here",
+        "category": "Rebase"
+      },
+      {
+        "command": "rebase.updateBranches",
+        "title": "Update Branches Along With This Rebase",
+        "category": "Rebase"
       }
     ],
     "menus": {
@@ -218,6 +228,14 @@
         },
         {
           "command": "rebase.addExec",
+          "when": "editorLangId == git-rebase"
+        },
+        {
+          "command": "rebase.createBranch",
+          "when": "editorLangId == git-rebase"
+        },
+        {
+          "command": "rebase.updateBranches",
           "when": "editorLangId == git-rebase"
         }
       ],

@@ -15,6 +15,7 @@ Completion, checking and shortcuts for the todo list of `git rebase -i`.
 - **Preview** the resulting commits beside the list, from the button above the editor.
 - **exec**: completes your package scripts and Makefile targets, and **Rebase: Run a Command After Every Commit** adds one throughout.
 - **Outline and folding** for the branches of `--rebase-merges`.
+- **Branches**: **Rebase: Create a Branch Here** adds an `update-ref` line after a commit, and a code lens adds the lines `--update-refs` would have for branches on these commits. Warns before a branch is left behind, moved off commits outside the rebase, or checked out in another worktree.
 
 Turn off the changed files with `rebase.showChangedFiles` and the conflict warnings with `rebase.conflictWarnings`.
 
