@@ -11,6 +11,15 @@ export interface Commit {
 
 export type Resolution = { oid: string; parents: string[] } | "missing" | "ambiguous";
 
+export interface Ref {
+	/** The full name, such as `refs/heads/main`. */
+	name: string;
+	/** The commit it points at, through any tag object. */
+	commit: string;
+	/** The worktree it is checked out in. */
+	worktree?: string;
+}
+
 export interface CommitDetails {
 	oid: string;
 	author: string;
@@ -124,8 +133,22 @@ export class Git {
 		return path.basename(gitDirectory) === ".git" ? path.dirname(gitDirectory) : undefined;
 	}
 
-	async branches(): Promise<string[]> {
-		return (await this.run(["for-each-ref", "--format=%(refname)", "refs/heads"])).split("\n").filter(ref => ref);
+	/** Local branches and tags. */
+	async refs(): Promise<Ref[]> {
+		const output = await this.run(["for-each-ref", "--format=%(refname)%00%(objectname)%00%(*objectname)%00%(worktreepath)", "refs/heads", "refs/tags"]);
+		return output.split("\n").filter(line => line).map(line => {
+			const [name, object, peeled, worktree] = line.split("\0");
+			return { name, commit: peeled || object, worktree: worktree || undefined };
+		});
+	}
+
+	async isAncestor(commit: string, of: string): Promise<boolean> {
+		try {
+			await this.run(["merge-base", "--is-ancestor", commit, of]);
+			return true;
+		} catch {
+			return false;
+		}
 	}
 
 	async show(oid: string): Promise<string> {

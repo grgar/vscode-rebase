@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { projectCommands } from "./exec";
 import { commandNamed, commands, commitCommands, sameHash, TodoLine } from "./parser";
+import { updatedRefs } from "./refs";
 import { readTodo, Todo } from "./todo";
 
 export const completionProvider: vscode.CompletionItemProvider = {
@@ -46,7 +47,7 @@ export const completionProvider: vscode.CompletionItemProvider = {
 			return labelItems(todo, position, typed);
 		}
 		if (command === "update-ref") {
-			return branchItems(todo, position, typed);
+			return refItems(todo, position, typed);
 		}
 		return [];
 	},
@@ -101,11 +102,20 @@ function labelItems(todo: Todo, position: vscode.Position, typed: string): vscod
 	});
 }
 
-async function branchItems(todo: Todo, position: vscode.Position, typed: string): Promise<vscode.CompletionItem[]> {
-	const listed = new Set(todo.lines.flatMap(line => line.command === "update-ref" && line.index !== position.line ? [line.name?.text] : []));
-	const branches = await todo.git?.branches().catch(() => []) ?? [];
-	return branches.filter(ref => !listed.has(ref)).map(ref => {
-		const item = new vscode.CompletionItem(ref, vscode.CompletionItemKind.Reference);
+async function refItems(todo: Todo, position: vscode.Position, typed: string): Promise<vscode.CompletionItem[]> {
+	const others = todo.lines.filter(line => line.index !== position.line);
+	const listed = updatedRefs([...todo.done, ...others]);
+	const refs = (await todo.git?.refs().catch(() => []) ?? []).filter(ref => ref.name !== todo.head && !listed.has(ref.name));
+	const resolved = await todo.git?.resolve(others.flatMap(line => line.commit ? [line.commit.text] : [])).catch(() => undefined);
+	const inList = new Map([...resolved ?? []].flatMap(([hash, found]) => typeof found === "object" ? [[found.oid, hash] as const] : []));
+
+	return refs.map(ref => {
+		const item = new vscode.CompletionItem(ref.name, vscode.CompletionItemKind.Reference);
+		const hash = inList.get(ref.commit);
+		// Branches on the commits being rebased are the likely ones; those checked out elsewhere the least.
+		const rank = ref.worktree ? 3 : ref.name.startsWith("refs/tags/") ? 2 : hash ? 0 : 1;
+		item.detail = ref.worktree ? `Checked out at ${ref.worktree}` : hash ? `Points at ${hash} in this list` : undefined;
+		item.sortText = `${rank}${ref.name}`;
 		item.range = new vscode.Range(position.translate(0, -typed.length), position);
 		return item;
 	});

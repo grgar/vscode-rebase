@@ -13,6 +13,8 @@ export interface Todo {
 	backup?: TodoLine[];
 	/** The commit the first line of the list is applied to. */
 	base?: string;
+	/** The branch being rebased, as a full ref. */
+	head?: string;
 	git?: Git;
 }
 
@@ -60,8 +62,10 @@ export async function readTodo(document: vscode.TextDocument): Promise<Todo> {
 	};
 	todo.done = await read("done") ?? [];
 	todo.backup = await read("git-rebase-todo.backup");
+	const state = (name: string) => fs.readFile(path.join(directory, name), "utf8").then(text => text.trim(), () => undefined);
+	todo.head = await state("head-name");
 	// Once git has started on the list, the rest applies to what it has built so far.
-	todo.base = todo.done.length ? "HEAD" : await fs.readFile(path.join(directory, "onto"), "utf8").then(onto => onto.trim(), () => undefined);
+	todo.base = todo.done.length ? "HEAD" : await state("onto");
 	todo.git = gitFor(directory);
 	return todo;
 }
